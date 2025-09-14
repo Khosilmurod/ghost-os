@@ -236,6 +236,15 @@ class InteractiveChromeAgent:
                     "soccer_detected": False,
                     "next_step": "Try fallback action"
                 }
+        # Final fallback if all attempts fail
+        return {
+            "page_type": "error",
+            "action_needed": "retry",
+            "clickable_elements": [],
+            "content_found": "No valid response from AI after retries.",
+            "soccer_detected": False,
+            "next_step": "Try fallback action"
+        }
     
     def extract_github_repositories(self, screenshot_path: str) -> list:
         """Extract repository information from GitHub page"""

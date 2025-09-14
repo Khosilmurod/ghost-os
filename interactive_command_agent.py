@@ -52,11 +52,11 @@ class InteractiveCommandAgent:
                 "osascript", "-e", 
                 'tell application "Google Chrome" to activate'
             ], check=True)
-            time.sleep(2)
+            time.sleep(0.2)
         except subprocess.CalledProcessError:
             print("⚠️ Chrome not found, trying to open...")
             subprocess.run(["open", "-a", "Google Chrome"], check=True)
-            time.sleep(3)
+            time.sleep(0.2)
 
     def navigate_to_url(self, url: str):
         """Navigate to a specific URL"""
@@ -69,7 +69,7 @@ class InteractiveCommandAgent:
             end tell
             '''
         ], check=True)
-        time.sleep(3)
+    time.sleep(0.2)
 
     def click_at_coordinates(self, x: int, y: int):
         """Click at specific coordinates"""
@@ -81,12 +81,12 @@ class InteractiveCommandAgent:
             end tell
             '''
         ], check=True)
-        time.sleep(1)
+    time.sleep(0.2)
 
     def scroll_page(self, direction="down", amount=5):
-        """Scroll the page"""
+        """Scroll the page quickly"""
         key_code = "116" if direction == "up" else "125"  # up arrow : down arrow
-        for _ in range(amount):
+        for _ in range(15):
             subprocess.run([
                 "osascript", "-e",
                 f'''
@@ -95,7 +95,7 @@ class InteractiveCommandAgent:
                 end tell
                 '''
             ], check=True)
-            time.sleep(0.5)
+            time.sleep(0.1)
 
     def type_text(self, text: str):
         """Type text at current cursor position"""
@@ -107,7 +107,7 @@ class InteractiveCommandAgent:
             end tell
             '''
         ], check=True)
-        time.sleep(1)
+    time.sleep(0.2)
 
     def press_key(self, key: str):
         """Press a specific key (return, tab, etc.)"""
@@ -119,7 +119,7 @@ class InteractiveCommandAgent:
             end tell
             '''
         ], check=True)
-        time.sleep(1)
+    time.sleep(0.2)
 
     def analyze_screenshot_with_ai(self, screenshot_path: str, user_command: str) -> dict:
         """Analyze screenshot and determine next action based on user command"""
@@ -132,37 +132,39 @@ class InteractiveCommandAgent:
             
             Analyze this screenshot and determine what action to take to fulfill the user's command.
             
-            Return ONLY valid JSON in this exact format:
+            CRITICAL: Return ONLY clean JSON without any control characters, newlines in strings, or formatting issues.
+            
+            JSON Format:
             {{
-                "current_page": "description of current page/website",
-                "user_intent": "what the user wants to achieve",
+                "current_page": "brief page description",
+                "user_intent": "user goal",
                 "action_needed": "navigate_url|click_element|scroll|type_text|search|extract_data|complete",
                 "action_details": {{
-                    "url": "URL to navigate to (if action is navigate_url)",
+                    "url": "URL if navigate_url",
                     "coordinates": {{"x": 0, "y": 0}},
-                    "text_to_type": "text to type (if action is type_text)",
+                    "text_to_type": "text if type_text",
                     "scroll_direction": "up|down",
-                    "content": "extracted post summaries/content (if extract_data)",
+                    "content": "post summaries if extract_data",
                     "filename": "summary.txt",
-                    "description": "what this action will accomplish"
+                    "description": "action description"
                 }},
-                "reasoning": "why this action was chosen",
-                "next_steps": "what should happen after this action",
-                "posts_visible": ["list of post descriptions visible on Instagram"],
+                "reasoning": "brief reasoning",
+                "next_steps": "next action",
+                "posts_visible": ["Post 1 summary", "Post 2 summary"],
                 "posts_count": 0
             }}
             
-            SPECIFIC INSTRUCTIONS:
-            - If on Instagram and can see posts, use "scroll" to load more posts first
-            - If you can see 10+ Instagram posts, use "extract_data" to summarize them
-            - For Instagram posts, extract: username, post description, image content description
-            - Be precise with coordinates for clickable elements
-            - If current page doesn't match user intent, suggest navigation
+            RULES:
+            - Keep all text simple and clean
+            - No special characters or newlines in strings
+            - If Instagram: scroll to see more posts or extract_data when 10+ visible
+            - For posts: include username and brief content description
+            - Use exact coordinates for clickable elements
             """
             
             message = self.client.messages.create(
                 model="claude-3-5-sonnet-20241022",
-                max_tokens=1000,
+                max_tokens=1200,
                 messages=[{
                     "role": "user",
                     "content": [
@@ -185,8 +187,13 @@ class InteractiveCommandAgent:
             elif "```" in response_text:
                 response_text = response_text.split("```")[1].split("```")[0]
             
-            # Fix common JSON issues
+            # Remove control characters and fix JSON issues
+            import re
+            response_text = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', response_text)  # Remove control characters
             response_text = response_text.replace(",\n}", "\n}").replace(",\n]", "\n]")
+            response_text = response_text.replace('\n', ' ').replace('\r', ' ')  # Replace newlines
+            # Fix double quotes in strings
+            response_text = re.sub(r'(?<!\\)"([^"]*)"(?=[,}\]])', r'"\1"', response_text)
             
             # Remove control characters that cause JSON parsing errors
             import re
@@ -380,7 +387,8 @@ class InteractiveCommandAgent:
                 for post in posts_visible:
                     if isinstance(post, str) and post not in self.collected_posts and len(self.collected_posts) < self.target_posts:
                         self.collected_posts.append(post)
-                        print(f"📝 Added post: {post[:50]}...")
+                        post_preview = post[:50] if len(post) > 50 else post
+                        print(f"📝 Added post: {post_preview}...")
             
             # Check if we have enough posts
             if len(self.collected_posts) >= self.target_posts and "instagram" in user_command.lower():
@@ -405,7 +413,7 @@ class InteractiveCommandAgent:
                 print("⚠️ Action failed, trying next step...")
             
             # Wait before next step
-            time.sleep(3)
+            time.sleep(0.5)
             
             # Check if we should continue
             next_steps = action_data.get("next_steps", "")

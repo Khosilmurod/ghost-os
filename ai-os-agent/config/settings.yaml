@@ -1,0 +1,21 @@
+planner:
+  model: "claude-3-haiku-20240307"   # Fast, light model
+  provider: "anthropic"     # Force use of Anthropic
+  temperature: 0.2
+  max_tokens: 1000
+  timeout_seconds: 30
+
+executor:
+  step_delay_ms: 250
+  file_confirm_threshold: 3
+  max_retries: 2
+  applescript_timeout: 10
+
+logging:
+  level: "INFO"
+  file: "data/agent.log"
+  
+safety:
+  dry_run_default: true
+  require_confirmation: false
+  backup_files: true

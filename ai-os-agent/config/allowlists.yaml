@@ -1,0 +1,37 @@
+apps:
+  allowed:
+    - "Google Chrome"
+    - "Finder"
+    - "Preview"
+    - "TextEdit"
+    - "Safari"
+    - "System Preferences"
+
+paths:
+  roots:
+    - "~/Downloads"
+    - "~/Desktop/agent-demo"
+    - "~/Documents/agent-demo"
+    - "~/Desktop"
+    - "~/Documents"
+  
+  # Paths that are completely forbidden
+  denied:
+    - "~/Library"
+    - "/System"
+    - "/usr"
+    - "/bin"
+    - "/sbin"
+    - "/.Trash"
+
+keys:
+  # Dangerous key combinations to prevent
+  denied:
+    - "CMD+Q"  # Quit app
+    - "CMD+ALT+ESC"  # Force quit
+    - "CMD+SHIFT+DELETE"  # Empty trash
+    - "CMD+OPTION+POWER"  # Force shutdown
+
+limits:
+  max_steps: 15
+  min_wait_ms: 150
